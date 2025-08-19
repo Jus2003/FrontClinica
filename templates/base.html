@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistema Clínica SJ{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet">
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% if is_logged_in %}dashboard-body{% else %}login-body{% endif %}">
+    
+    {% if is_logged_in %}
+    <!-- Navbar para usuarios logueados -->
+    <!-- Navbar para usuarios logueados -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+    <div class="container-fluid">
+        <button class="navbar-toggler" type="button" id="sidebarToggle">
+            <i class="fas fa-bars"></i>
+        </button>
+        
+        <a class="navbar-brand ms-2" href="{{ url_for('dashboard') }}">
+            <i class="fas fa-hospital-alt me-2"></i>Clínica SJ
+        </a>
+        
+        <div class="navbar-nav ms-auto">
+            <div class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-user-circle me-1"></i>
+                    {{ current_user.nombre or 'Usuario' }}
+                    <small class="text-light opacity-75">({{ user_role }})</small>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <!-- Buscar dinámicamente los submenús de "Mi Perfil" -->
+                    {% for menu in user_menus %}
+                        {% if menu.name == 'Mi Perfil' and menu.submenu %}
+                            {% for submenu in menu.submenu %}
+                                <li>
+                                    <a class="dropdown-item" href="{{ submenu.url }}">
+                                        <i class="{{ submenu.icon }} me-2"></i>{{ submenu.name }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                            {% if not loop.last %}
+                                <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <!-- Logout siempre presente -->
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
+                        <i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión
+                    </a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header p-3 border-bottom">
+            <h5 class="text-white mb-0">
+                <i class="fas fa-stethoscope me-2"></i>Menu Principal
+            </h5>
+        </div>
+        
+        <div class="sidebar-content">
+            <ul class="nav flex-column">
+                {% for menu in user_menus %}
+                <li class="nav-item">
+                    {% if menu.submenu %}
+                        <!-- Menu con submenu -->
+                        <a class="nav-link text-white d-flex align-items-center" data-bs-toggle="collapse" 
+                           href="#submenu-{{ loop.index }}" role="button">
+                            <i class="{{ menu.icon }} me-3"></i>
+                            <span>{{ menu.name }}</span>
+                            <i class="fas fa-chevron-down ms-auto"></i>
+                        </a>
+                        <div class="collapse" id="submenu-{{ loop.index }}">
+                            <ul class="nav flex-column ms-4">
+                                {% for submenu in menu.submenu %}
+                                <li class="nav-item">
+                                    <a class="nav-link text-light" href="{{ submenu.url }}">
+                                        <i class="fas fa-chevron-right me-2"></i>{{ submenu.name }}
+                                    </a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <!-- Menu simple -->
+                        <a class="nav-link text-white d-flex align-items-center" href="{{ menu.url }}">
+                            <i class="{{ menu.icon }} me-3"></i>
+                            <span>{{ menu.name }}</span>
+                        </a>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Overlay para móvil -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block dashboard_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <!-- Content para todas las páginas -->
+    {% if not is_logged_in %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="container mt-3">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+// Sidebar toggle functionality - Solo para móvil
+document.addEventListener('DOMContentLoaded', function() {
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const mainContent = document.querySelector('.main-content');
+    
+    // Función para detectar si estamos en móvil
+    function isMobile() {
+        return window.innerWidth <= 767.98;
+    }
+    
+    if (sidebarToggle && sidebar) {
+        sidebarToggle.addEventListener('click', function() {
+            if (isMobile()) {
+                sidebar.classList.toggle('active');
+                if (overlay) overlay.classList.toggle('active');
+                if (mainContent) mainContent.classList.toggle('sidebar-open');
+            }
+        });
+        
+        if (overlay) {
+            overlay.addEventListener('click', function() {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                if (mainContent) mainContent.classList.remove('sidebar-open');
+            });
+        }
+    }
+    
+    // Cerrar sidebar en móvil al cambiar orientación
+    window.addEventListener('resize', function() {
+        if (!isMobile() && sidebar) {
+            sidebar.classList.remove('active');
+            if (overlay) overlay.classList.remove('active');
+            if (mainContent) mainContent.classList.remove('sidebar-open');
+        }
+    });
+    
+    // Cerrar sidebar al hacer click en un enlace del menú en móvil
+    document.querySelectorAll('.sidebar .nav-link').forEach(function(link) {
+        link.addEventListener('click', function() {
+            if (isMobile()) {
+                sidebar.classList.remove('active');
+                if (overlay) overlay.classList.remove('active');
+                if (mainContent) mainContent.classList.remove('sidebar-open');
+            }
+        });
+    });
+});
+</script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

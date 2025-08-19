@@ -1,0 +1,467 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de {{ patient_data.paciente.nombre_completo }} - Sistema Clínica SJ{% endblock %}
+
+{% block dashboard_content %}
+<div class="container-fluid mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('dashboard') }}" class="text-decoration-none">
+                    <i class="fas fa-home me-1"></i>Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <i class="{{ current_menu.icon }} me-1"></i>{{ current_menu.name }}
+            </li>
+            {% if not is_own_history %}
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('dynamic_route', uri_path='pacientes/historial') }}" class="text-decoration-none">
+                    <i class="{{ current_submenu.icon }} me-1"></i>{{ current_submenu.name }}
+                </a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                {{ patient_data.paciente.nombre_completo }}
+            </li>
+            {% else %}
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="{{ current_submenu.icon }} me-1"></i>{{ current_submenu.name }}
+            </li>
+            {% endif %}
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-file-medical me-2 text-primary"></i>
+                        {% if is_own_history %}
+                            Mi Historial Clínico
+                        {% else %}
+                            Historial Clínico - {{ patient_data.paciente.nombre_completo }}
+                        {% endif %}
+                    </h2>
+                    <p class="text-muted mb-0">
+                        {% if is_own_history %}
+                            Tu historial médico completo
+                        {% else %}
+                            Historial médico del paciente
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    {% if not is_own_history %}
+                    <a href="{{ url_for('dynamic_route', uri_path='pacientes/historial') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Volver a Lista
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Volver al Dashboard
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información del Paciente -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user me-2"></i>Información del Paciente
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="avatar-lg bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3">
+                                    <i class="fas fa-user fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0">{{ patient_data.paciente.nombre_completo }}</h4>
+                                    <small class="text-muted">Paciente</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <span class="badge bg-success fs-6 mb-2">
+                                <i class="fas fa-check-circle me-1"></i>Activo
+                            </span>
+                            <br>
+                            <span class="badge bg-info fs-6">
+                                <i class="fas fa-calendar me-1"></i>{{ patient_data.estadisticas.total_citas }} citas registradas
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <strong class="text-muted">Cédula:</strong><br>
+                            <span class="fs-5">{{ patient_data.paciente.cedula }}</span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong class="text-muted">Email:</strong><br>
+                            <span>{{ patient_data.paciente.email or 'No registrado' }}</span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong class="text-muted">Teléfono:</strong><br>
+                            <span>{{ patient_data.paciente.telefono or 'No registrado' }}</span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong class="text-muted">Género:</strong><br>
+                            <span class="badge {% if patient_data.paciente.genero == 'M' %}bg-info{% else %}bg-warning{% endif %}">
+                                {{ 'Masculino' if patient_data.paciente.genero == 'M' else 'Femenino' if patient_data.paciente.genero == 'F' else 'No especificado' }}
+                            </span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong class="text-muted">Fecha de Nacimiento:</strong><br>
+                            <span>
+                                {% if patient_data.paciente.fecha_nacimiento %}
+                                    {{ patient_data.paciente.fecha_nacimiento }} 
+                                    <small class="text-muted">({{ (now.year - patient_data.paciente.fecha_nacimiento.split('-')[0]|int) if patient_data.paciente.fecha_nacimiento else 'N/A' }} años)</small>
+                                {% else %}
+                                    No registrado
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong class="text-muted">Dirección:</strong><br>
+                            <span>{{ patient_data.paciente.direccion or 'No registrada' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumen Estadístico -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-check fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ patient_data.estadisticas.total_citas }}</h4>
+                    <small>Total de Citas</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ patient_data.estadisticas.citas_completadas }}</h4>
+                    <small>Citas Completadas</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body text-center">
+                    <i class="fas fa-stethoscope fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ patient_data.estadisticas.consultas_realizadas }}</h4>
+                    <small>Consultas Realizadas</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-prescription fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ patient_data.estadisticas.recetas_emitidas }}</h4>
+                    <small>Recetas Emitidas</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros del Historial -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>Filtrar Historial
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label for="filterEspecialidad" class="form-label">Especialidad</label>
+                            <select class="form-select" id="filterEspecialidad">
+                                <option value="">Todas las especialidades</option>
+                                {% set especialidades = patient_data.historial_completo | map(attribute='cita') | map(attribute='especialidad') | unique | list %}
+                                {% for especialidad in especialidades %}
+                                    {% if especialidad %}
+                                    <option value="{{ especialidad }}">{{ especialidad }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterEstado" class="form-label">Estado</label>
+                            <select class="form-select" id="filterEstado">
+                                <option value="">Todos los estados</option>
+                                <option value="completada">Completadas</option>
+                                <option value="agendada">Agendadas</option>
+                                <option value="confirmada">Confirmadas</option>
+                                <option value="cancelada">Canceladas</option>
+                                <option value="no_asistio">No Asistió</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterAno" class="form-label">Año</label>
+                            <select class="form-select" id="filterAno">
+                                <option value="">Todos los años</option>
+                                {% set anos = patient_data.historial_citas | map(attribute='fecha_cita') | map('slice', 0, 4) | unique | sort(reverse=true) | list %}
+                                {% for ano in anos %}
+                                <option value="{{ ano }}">{{ ano }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button class="btn btn-outline-secondary w-100" id="clearFilters">
+                                <i class="fas fa-eraser me-1"></i>Limpiar Filtros
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historial de Citas -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Historial de Citas Médicas
+                    </h5>
+                    <span class="badge bg-primary" id="citasCount">{{ patient_data.historial_completo|length }} citas</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if patient_data.historial_completo %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="historialTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th><i class="fas fa-calendar me-1"></i>Fecha</th>
+                                    <th><i class="fas fa-clock me-1"></i>Hora</th>
+                                    <th><i class="fas fa-stethoscope me-1"></i>Especialidad</th>
+                                    <th><i class="fas fa-user-md me-1"></i>Médico</th>
+                                    <th><i class="fas fa-clipboard me-1"></i>Motivo</th>
+                                    <th><i class="fas fa-map-marker me-1"></i>Sucursal</th>
+                                    <th><i class="fas fa-info-circle me-1"></i>Estado</th>
+                                    <th><i class="fas fa-desktop me-1"></i>Tipo</th>
+                                    <th><i class="fas fa-file-medical me-1"></i>Consulta</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for registro in patient_data.historial_completo %}
+                                {% set cita = registro.cita %}
+                                <tr class="cita-row" 
+                                    data-especialidad="{{ cita.especialidad or '' }}" 
+                                    data-estado="{{ cita.estado_cita }}" 
+                                    data-ano="{{ cita.fecha_cita[:4] if cita.fecha_cita else '' }}">
+                                    <td>
+                                        <strong class="text-primary">
+                                            {{ cita.fecha_cita if cita.fecha_cita else 'No especificada' }}
+                                        </strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">
+                                            {{ cita.hora_cita if cita.hora_cita else 'No especificada' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold">{{ cita.especialidad or 'No especificada' }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user-md"></i>
+                                            </div>
+                                            <span>{{ cita.medico or 'No asignado' }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ cita.motivo_consulta[:50] + '...' if cita.motivo_consulta and cita.motivo_consulta|length > 50 else (cita.motivo_consulta or 'No especificado') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ cita.sucursal or 'No especificada' }}</small>
+                                    </td>
+                                    <td>
+                                        {% set estado_class = {
+                                            'completada': 'bg-success',
+                                            'agendada': 'bg-warning text-dark',
+                                            'confirmada': 'bg-info',
+                                            'cancelada': 'bg-danger',
+                                            'no_asistio': 'bg-secondary',
+                                            'en_curso': 'bg-primary'
+                                        } %}
+                                        <span class="badge {{ estado_class.get(cita.estado_cita, 'bg-light text-dark') }}">
+                                            {{ cita.estado_cita|title|replace('_', ' ') }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if cita.tipo_cita == 'virtual' %}
+                                            <span class="badge bg-primary">
+                                                <i class="fas fa-video me-1"></i>Virtual
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-hospital me-1"></i>Presencial
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if registro.tiene_consulta %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>Sí
+                                            </span>
+                                            {% if registro.total_recetas > 0 %}
+                                            <br><small class="text-success">{{ registro.total_recetas }} receta(s)</small>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-light text-dark">
+                                                <i class="fas fa-times me-1"></i>No
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">No hay citas registradas</h5>
+                        <p class="text-muted">
+                            {% if is_own_history %}
+                                Aún no tienes citas médicas registradas en el sistema.
+                            {% else %}
+                                Este paciente no tiene citas médicas registradas en el sistema.
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterEspecialidad = document.getElementById('filterEspecialidad');
+    const filterEstado = document.getElementById('filterEstado');
+    const filterAno = document.getElementById('filterAno');
+    const clearFilters = document.getElementById('clearFilters');
+    const citasCount = document.getElementById('citasCount');
+    
+    // Función para filtrar las citas
+    function filterCitas() {
+        const especialidadValue = filterEspecialidad.value.toLowerCase();
+        const estadoValue = filterEstado.value.toLowerCase();
+        const anoValue = filterAno.value;
+        
+        const rows = document.querySelectorAll('.cita-row');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            const especialidad = row.getAttribute('data-especialidad').toLowerCase();
+            const estado = row.getAttribute('data-estado').toLowerCase();
+            const ano = row.getAttribute('data-ano');
+            
+            let showRow = true;
+            
+            if (especialidadValue && !especialidad.includes(especialidadValue)) {
+                showRow = false;
+            }
+            
+            if (estadoValue && estado !== estadoValue) {
+                showRow = false;
+            }
+            
+            if (anoValue && ano !== anoValue) {
+                showRow = false;
+            }
+            
+            if (showRow) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Actualizar contador
+        citasCount.textContent = `${visibleCount} citas`;
+    }
+    
+    // Event listeners para los filtros
+    filterEspecialidad.addEventListener('change', filterCitas);
+    filterEstado.addEventListener('change', filterCitas);
+    filterAno.addEventListener('change', filterCitas);
+    
+    // Limpiar filtros
+    clearFilters.addEventListener('click', function() {
+        filterEspecialidad.value = '';
+        filterEstado.value = '';
+        filterAno.value = '';
+        filterCitas();
+    });
+});
+</script>
+
+<style>
+.avatar-lg {
+    width: 80px;
+    height: 80px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.avatar-sm {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.table-responsive {
+    max-height: 600px;
+}
+
+.cita-row:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+
+.card-body .row .col-md-3,
+.card-body .row .col-md-6 {
+    border-left: 3px solid transparent;
+    padding-left: 15px;
+    transition: all 0.3s ease;
+}
+
+.card-body .row .col-md-3:hover,
+.card-body .row .col-md-6:hover {
+    border-left-color: #007bff;
+    background-color: rgba(0, 123, 255, 0.05);
+}
+</style>
+{% endblock %}

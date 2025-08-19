@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Historial Clínico - Sistema Clínica SJ{% endblock %}
+
+{% block dashboard_content %}
+<div class="container-fluid mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('dashboard') }}" class="text-decoration-none">
+                    <i class="fas fa-home me-1"></i>Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <i class="{{ current_menu.icon }} me-1"></i>{{ current_menu.name }}
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="{{ current_submenu.icon }} me-1"></i>{{ current_submenu.name }}
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-file-medical me-2 text-primary"></i>Historial Clínico
+                    </h2>
+                    <p class="text-muted mb-0">
+                        Gestión de historiales médicos de pacientes
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-info fs-6">{{ user_role }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buscador -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-search me-2"></i>Buscar Paciente
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="searchCedula" class="form-label">
+                                <i class="fas fa-id-card me-2"></i>Búsqueda por Cédula
+                            </label>
+                            <div class="input-group">
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="searchCedula" 
+                                       placeholder="Ingrese número de cédula (10 dígitos)"
+                                       maxlength="10"
+                                       pattern="[0-9]{10}">
+                                <button class="btn btn-outline-primary" type="button" id="btnBuscarCedula">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            <div id="searchResults" class="mt-2"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="searchNombre" class="form-label">
+                                <i class="fas fa-user me-2"></i>Filtrar por Nombre
+                            </label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="searchNombre" 
+                                   placeholder="Escriba nombre o apellido...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Pacientes -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Lista de Pacientes
+                    </h5>
+                    <span class="badge bg-primary">{{ patients_list|length }} pacientes</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="patientsTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th><i class="fas fa-id-card me-1"></i>Cédula</th>
+                                    <th><i class="fas fa-user me-1"></i>Nombre Completo</th>
+                                    <th><i class="fas fa-envelope me-1"></i>Email</th>
+                                    <th><i class="fas fa-phone me-1"></i>Teléfono</th>
+                                    <th><i class="fas fa-birthday-cake me-1"></i>Edad</th>
+                                    <th><i class="fas fa-venus-mars me-1"></i>Género</th>
+                                    <th><i class="fas fa-calendar me-1"></i>Total Citas</th>
+                                    <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for patient in patients_list %}
+                                <tr>
+                                    <td>
+                                        <strong class="text-primary">{{ patient.cedula }}</strong>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                {{ patient.nombre_completo.split()[0][0] }}{{ patient.nombre_completo.split()[1][0] if patient.nombre_completo.split()|length > 1 else '' }}
+                                            </div>
+                                            <div>
+                                                <strong>{{ patient.nombre_completo }}</strong>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ patient.email or 'No registrado' }}</small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ patient.telefono or 'No registrado' }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">
+                                            {{ patient.edad if patient.edad else 'N/A' }} años
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if patient.genero == 'M' %}bg-info{% else %}bg-warning{% endif %}">
+                                            {{ 'Masculino' if patient.genero == 'M' else 'Femenino' if patient.genero == 'F' else 'N/E' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ patient.total_citas }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('dynamic_route', uri_path='pacientes/historial') }}?patient_id={{ patient.id_paciente }}" 
+                                           class="btn btn-primary btn-sm">
+                                            <i class="fas fa-file-medical me-1"></i>Ver Historial
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 d-none" 
+     style="background: rgba(0,0,0,0.5); z-index: 9999;">
+    <div class="d-flex align-items-center justify-content-center h-100">
+        <div class="text-center text-white">
+            <div class="spinner-border mb-3" role="status"></div>
+            <p>Buscando paciente...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchCedula = document.getElementById('searchCedula');
+    const searchNombre = document.getElementById('searchNombre');
+    const btnBuscarCedula = document.getElementById('btnBuscarCedula');
+    const searchResults = document.getElementById('searchResults');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const patientsTable = document.getElementById('patientsTable').getElementsByTagName('tbody')[0];
+    
+    // Búsqueda por cédula
+    btnBuscarCedula.addEventListener('click', function() {
+        const cedula = searchCedula.value.trim();
+        
+        if (cedula.length !== 10 || !/^\d{10}$/.test(cedula)) {
+            searchResults.innerHTML = '<div class="alert alert-warning mt-2">La cédula debe tener exactamente 10 dígitos</div>';
+            return;
+        }
+        
+        loadingOverlay.classList.remove('d-none');
+        searchResults.innerHTML = '';
+        
+        fetch(`/api/buscar-paciente-cedula/${cedula}`)
+            .then(response => response.json())
+            .then(data => {
+                loadingOverlay.classList.add('d-none');
+                
+                if (data.success) {
+                    const patient = data.data;
+                    searchResults.innerHTML = `
+                        <div class="alert alert-success mt-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>${patient.nombre_completo}</strong><br>
+                                    <small>Cédula: ${patient.cedula} | Email: ${patient.email || 'No registrado'}</small>
+                                </div>
+                                <a href="/pacientes/historial?patient_id=${patient.id_paciente}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-file-medical me-1"></i>Ver Historial
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    searchResults.innerHTML = `<div class="alert alert-danger mt-2">${data.message}</div>`;
+                }
+            })
+            .catch(error => {
+                loadingOverlay.classList.add('d-none');
+                searchResults.innerHTML = '<div class="alert alert-danger mt-2">Error de conexión</div>';
+            });
+    });
+    
+    // Búsqueda en tiempo real por nombre
+    searchNombre.addEventListener('input', function() {
+        const filtro = this.value.toLowerCase();
+        const filas = patientsTable.getElementsByTagName('tr');
+        
+        for (let i = 0; i < filas.length; i++) {
+            const nombreCompleto = filas[i].getElementsByTagName('td')[1];
+            if (nombreCompleto) {
+                const textoNombre = nombreCompleto.textContent || nombreCompleto.innerText;
+                if (textoNombre.toLowerCase().indexOf(filtro) > -1) {
+                    filas[i].style.display = '';
+                } else {
+                    filas[i].style.display = 'none';
+                }
+            }
+        }
+    });
+    
+    // Permitir búsqueda con Enter
+    searchCedula.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            btnBuscarCedula.click();
+        }
+    });
+    
+    // Solo números en el campo de cédula
+    searchCedula.addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+});
+</script>
+
+<style>
+.avatar-sm {
+    width: 35px;
+    height: 35px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.table-responsive {
+    max-height: 600px;
+}
+
+.table tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.1);
+}
+</style>
+{% endblock %}

@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Agenda - Sistema Clínica SJ{% endblock %}
+
+{% block dashboard_content %}
+<div class="container-fluid mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('dashboard') }}" class="text-decoration-none">
+                    <i class="fas fa-home me-1"></i>Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <i class="{{ current_menu.icon }} me-1"></i>{{ current_menu.name }}
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="{{ current_submenu.icon }} me-1"></i>{{ current_submenu.name }}
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-calendar me-2 text-primary"></i>Mi Agenda de Citas
+                    </h2>
+                    <p class="text-muted mb-0">
+                        Consulta y gestiona todas tus citas médicas
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-success fs-6">
+                        <i class="fas fa-user me-1"></i>{{ current_user.nombre }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtro Simple de Fechas -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-calendar me-2"></i>Filtrar por Fechas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="fecha_inicio" class="form-label">Fecha Inicio</label>
+                            <input type="date" 
+                                class="form-control" 
+                                id="fecha_inicio" 
+                                name="fecha_inicio" 
+                                value="{{ fecha_inicio or '' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="fecha_fin" class="form-label">Fecha Fin</label>
+                            <input type="date" 
+                                class="form-control" 
+                                id="fecha_fin" 
+                                name="fecha_fin" 
+                                value="{{ fecha_fin or '' }}">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-1"></i>Filtrar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if citas_data %}
+    <!-- Estadísticas -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-alt fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ citas_data.estadisticas.total_citas or 0 }}</h4>
+                    <small>Total de Citas</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body text-center">
+                    <i class="fas fa-clock fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ (citas_data.estadisticas.por_estado.agendada or 0) + (citas_data.estadisticas.por_estado.confirmada or 0) }}</h4>
+                    <small>Próximas Citas</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ citas_data.estadisticas.por_estado.completada or 0 }}</h4>
+                    <small>Completadas</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-video fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ citas_data.estadisticas.por_tipo.virtual or 0 }}</h4>
+                    <small>Virtuales</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>Filtrar Mis Citas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label for="filterEspecialidad" class="form-label">Especialidad</label>
+                            <select class="form-select" id="filterEspecialidad">
+                                <option value="">Todas las especialidades</option>
+                                {% set especialidades = citas_data.citas | map(attribute='nombre_especialidad') | unique | list %}
+                                {% for especialidad in especialidades %}
+                                    {% if especialidad %}
+                                    <option value="{{ especialidad }}">{{ especialidad }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterMedico" class="form-label">Médico</label>
+                            <select class="form-select" id="filterMedico">
+                                <option value="">Todos los médicos</option>
+                                {% set medicos = citas_data.citas | map(attribute='nombre_medico') | unique | list %}
+                                {% for medico in medicos %}
+                                    {% if medico %}
+                                    <option value="{{ medico }}">{{ medico }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterEstado" class="form-label">Estado</label>
+                            <select class="form-select" id="filterEstado">
+                                <option value="">Todos los estados</option>
+                                <option value="agendada">Agendadas</option>
+                                <option value="confirmada">Confirmadas</option>
+                                <option value="completada">Completadas</option>
+                                <option value="cancelada">Canceladas</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button class="btn btn-outline-secondary w-100" id="clearFilters">
+                                <i class="fas fa-eraser me-1"></i>Limpiar Filtros
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Citas -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Mis Citas Médicas
+                    </h5>
+                    <span class="badge bg-primary" id="citasCount">{{ citas_data.citas|length }} citas</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if citas_data.citas %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th><i class="fas fa-calendar me-1"></i>Fecha</th>
+                                    <th><i class="fas fa-clock me-1"></i>Hora</th>
+                                    <th><i class="fas fa-user-md me-1"></i>Médico</th>
+                                    <th><i class="fas fa-stethoscope me-1"></i>Especialidad</th>
+                                    <th><i class="fas fa-clipboard me-1"></i>Motivo</th>
+                                    <th><i class="fas fa-map-marker me-1"></i>Sucursal</th>
+                                    <th><i class="fas fa-info-circle me-1"></i>Estado</th>
+                                    <th><i class="fas fa-desktop me-1"></i>Tipo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cita in citas_data.citas %}
+                                <tr class="cita-row" 
+                                    data-especialidad="{{ cita.nombre_especialidad or '' }}" 
+                                    data-medico="{{ cita.nombre_medico or '' }}"
+                                    data-estado="{{ cita.estado_cita }}">
+                                    <td>
+                                        <strong class="text-primary">{{ cita.fecha_cita }}</strong>
+                                        {% if cita.fecha_cita == now.strftime('%Y-%m-%d') %}
+                                            <br><small class="badge bg-warning text-dark">Hoy</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">{{ cita.hora_cita }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user-md"></i>
+                                            </div>
+                                            <span>{{ cita.nombre_medico }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-primary">{{ cita.nombre_especialidad }}</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ cita.motivo_consulta[:40] + '...' if cita.motivo_consulta and cita.motivo_consulta|length > 40 else (cita.motivo_consulta or 'No especificado') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ cita.nombre_sucursal or 'No especificada' }}</small>
+                                    </td>
+                                    <td>
+                                        {% set estado_class = {
+                                            'completada': 'bg-success',
+                                            'agendada': 'bg-warning text-dark',
+                                            'confirmada': 'bg-info',
+                                            'cancelada': 'bg-danger',
+                                            'no_asistio': 'bg-secondary',
+                                            'en_curso': 'bg-primary'
+                                        } %}
+                                        <span class="badge {{ estado_class.get(cita.estado_cita, 'bg-light text-dark') }}">
+                                            {{ cita.estado_cita|title|replace('_', ' ') }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if cita.tipo_cita == 'virtual' %}
+                                            <span class="badge bg-primary">
+                                                <i class="fas fa-video me-1"></i>Virtual
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-hospital me-1"></i>Presencial
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-calendar-plus fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">No tienes citas programadas</h5>
+                        <p class="text-muted">Aún no tienes citas médicas en tu agenda.</p>
+                        <button class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Agendar Nueva Cita
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-exclamation-triangle fa-4x text-warning mb-3"></i>
+                    <h5 class="text-muted">No se pudieron cargar las citas</h5>
+                    <p class="text-muted">Hubo un problema al obtener tu agenda. Intenta recargar la página.</p>
+                    <button class="btn btn-primary" onclick="location.reload()">
+                        <i class="fas fa-refresh me-2"></i>Recargar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterEspecialidad = document.getElementById('filterEspecialidad');
+    const filterMedico = document.getElementById('filterMedico');
+    const filterEstado = document.getElementById('filterEstado');
+    const clearFilters = document.getElementById('clearFilters');
+    const citasCount = document.getElementById('citasCount');
+    
+    // Función para filtrar las citas
+    function filterCitas() {
+        const especialidadValue = filterEspecialidad.value.toLowerCase();
+        const medicoValue = filterMedico.value.toLowerCase();
+        const estadoValue = filterEstado.value.toLowerCase();
+        
+        const rows = document.querySelectorAll('.cita-row');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            const especialidad = row.getAttribute('data-especialidad').toLowerCase();
+            const medico = row.getAttribute('data-medico').toLowerCase();
+            const estado = row.getAttribute('data-estado').toLowerCase();
+            
+            let showRow = true;
+            
+            if (especialidadValue && !especialidad.includes(especialidadValue)) {
+                showRow = false;
+            }
+            
+            if (medicoValue && !medico.includes(medicoValue)) {
+                showRow = false;
+            }
+            
+            if (estadoValue && estado !== estadoValue) {
+                showRow = false;
+            }
+            
+            if (showRow) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Actualizar contador
+        if (citasCount) {
+            citasCount.textContent = `${visibleCount} citas`;
+        }
+    }
+    
+    // Event listeners para los filtros
+    filterEspecialidad.addEventListener('change', filterCitas);
+    filterMedico.addEventListener('change', filterCitas);
+    filterEstado.addEventListener('change', filterCitas);
+    
+    // Limpiar filtros
+    clearFilters.addEventListener('click', function() {
+        filterEspecialidad.value = '';
+        filterMedico.value = '';
+        filterEstado.value = '';
+        filterCitas();
+    });
+});
+</script>
+
+<style>
+.avatar-sm {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.table-responsive {
+    max-height: 600px;
+}
+
+.cita-row:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+</style>
+{% endblock %}

@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+
+{% block title %}Citas por Especialidad y Médico - Sistema Clínica SJ{% endblock %}
+
+{% block dashboard_content %}
+<div class="container-fluid mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('dashboard') }}" class="text-decoration-none">
+                    <i class="fas fa-home me-1"></i>Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <i class="{{ current_menu.icon }} me-1"></i>{{ current_menu.name }}
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="{{ current_submenu.icon }} me-1"></i>{{ current_submenu.name }}
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-search me-2 text-primary"></i>Búsqueda de Citas
+                    </h2>
+                    <p class="text-muted mb-0">
+                        Consultar citas por especialidad y médico
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-info fs-6">{{ user_role }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de Búsqueda -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>Filtros de Búsqueda
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" id="searchForm">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="especialidad" class="form-label">
+                                    <i class="fas fa-stethoscope me-2"></i>Especialidad
+                                </label>
+                                <select class="form-select" id="especialidad" name="especialidad">
+                                    <option value="">Todas las especialidades</option>
+                                    {% for esp in especialidades %}
+                                    <option value="{{ esp.id_especialidad }}" 
+                                            {% if filtros.especialidad == esp.id_especialidad|string %}selected{% endif %}>
+                                        {{ esp.nombre_especialidad }} ({{ esp.total_medicos }} médicos)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="medico" class="form-label">
+                                    <i class="fas fa-user-md me-2"></i>Médico
+                                </label>
+                                <select class="form-select" id="medico" name="medico">
+                                    <option value="">Todos los médicos</option>
+                                    {% for med in medicos %}
+                                    <option value="{{ med.id_medico }}" 
+                                            {% if filtros.medico == med.id_medico|string %}selected{% endif %}
+                                            data-especialidades="{{ med.especialidades }}">
+                                        {{ med.nombre_completo }} - {{ med.especialidades }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end mb-3">
+                                <div class="w-100">
+                                    <button type="submit" class="btn btn-primary w-100 me-2">
+                                        <i class="fas fa-search me-2"></i>Buscar Citas
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <button type="button" class="btn btn-outline-secondary" id="clearFilters">
+                                    <i class="fas fa-eraser me-2"></i>Limpiar Filtros
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resultados -->
+    {% if citas_data %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <!-- Estadísticas -->
+            <div class="row mb-3">
+                <div class="col-md-3 mb-2">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.total_citas or 0 }}</h4>
+                            <small>Total de Citas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_estado.completada or 0 }}</h4>
+                            <small>Completadas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_estado.agendada or 0 }}</h4>
+                            <small>Agendadas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_tipo.virtual or 0 }}</h4>
+                            <small>Virtuales</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Citas -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i>Resultados de la Búsqueda
+                    </h5>
+                    <span class="badge bg-primary">{{ citas_data.citas|length }} citas encontradas</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if citas_data.citas %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th><i class="fas fa-calendar me-1"></i>Fecha</th>
+                                    <th><i class="fas fa-clock me-1"></i>Hora</th>
+                                    <th><i class="fas fa-user me-1"></i>Paciente</th>
+                                    <th><i class="fas fa-user-md me-1"></i>Médico</th>
+                                    <th><i class="fas fa-stethoscope me-1"></i>Especialidad</th>
+                                    <th><i class="fas fa-clipboard me-1"></i>Motivo</th>
+                                    <th><i class="fas fa-info-circle me-1"></i>Estado</th>
+                                    <th><i class="fas fa-desktop me-1"></i>Tipo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cita in citas_data.citas %}
+                                <tr>
+                                    <td>
+                                        <strong class="text-primary">{{ cita.fecha_cita }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">{{ cita.hora_cita }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                            <div>
+                                                <strong>{{ cita.nombre_paciente }}</strong><br>
+                                                <small class="text-muted">{{ cita.cedula_paciente }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user-md"></i>
+                                            </div>
+                                            <span>{{ cita.nombre_medico }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-primary">{{ cita.nombre_especialidad }}</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ cita.motivo_consulta[:40] + '...' if cita.motivo_consulta and cita.motivo_consulta|length > 40 else (cita.motivo_consulta or 'No especificado') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        {% set estado_class = {
+                                            'completada': 'bg-success',
+                                            'agendada': 'bg-warning text-dark',
+                                            'confirmada': 'bg-info',
+                                            'cancelada': 'bg-danger',
+                                            'no_asistio': 'bg-secondary',
+                                            'en_curso': 'bg-primary'
+                                        } %}
+                                        <span class="badge {{ estado_class.get(cita.estado_cita, 'bg-light text-dark') }}">
+                                            {{ cita.estado_cita|title|replace('_', ' ') }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if cita.tipo_cita == 'virtual' %}
+                                            <span class="badge bg-primary">
+                                                <i class="fas fa-video me-1"></i>Virtual
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-hospital me-1"></i>Presencial
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">No se encontraron citas</h5>
+                        <p class="text-muted">No hay citas que coincidan con los filtros seleccionados.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 d-none" 
+     style="background: rgba(0,0,0,0.5); z-index: 9999;">
+    <div class="d-flex align-items-center justify-content-center h-100">
+        <div class="text-center text-white">
+            <div class="spinner-border mb-3" role="status"></div>
+            <p>Buscando citas...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const especialidadSelect = document.getElementById('especialidad');
+    const medicoSelect = document.getElementById('medico');
+    const clearFiltersBtn = document.getElementById('clearFilters');
+    const searchForm = document.getElementById('searchForm');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    
+    // Filtrar médicos por especialidad
+    especialidadSelect.addEventListener('change', function() {
+        const especialidadId = this.value;
+        const medicoOptions = medicoSelect.querySelectorAll('option');
+        
+        medicoOptions.forEach(option => {
+            if (option.value === '') {
+                option.style.display = 'block';
+                return;
+            }
+            
+            if (!especialidadId) {
+                option.style.display = 'block';
+            } else {
+                // Aquí podrías hacer una llamada AJAX para obtener médicos por especialidad
+                // Por ahora, mostramos todos
+                option.style.display = 'block';
+            }
+        });
+        
+        // Reset médico selection
+        medicoSelect.value = '';
+    });
+    
+    // Limpiar filtros
+    clearFiltersBtn.addEventListener('click', function() {
+        especialidadSelect.value = '';
+        medicoSelect.value = '';
+        
+        // Mostrar todos los médicos
+        const medicoOptions = medicoSelect.querySelectorAll('option');
+        medicoOptions.forEach(option => {
+            option.style.display = 'block';
+        });
+    });
+    
+    // Loading overlay en submit
+    searchForm.addEventListener('submit', function() {
+        if (especialidadSelect.value || medicoSelect.value) {
+            loadingOverlay.classList.remove('d-none');
+        }
+    });
+});
+</script>
+
+<style>
+.avatar-sm {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.table-responsive {
+    max-height: 600px;
+}
+
+.card-body .table tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+</style>
+{% endblock %}

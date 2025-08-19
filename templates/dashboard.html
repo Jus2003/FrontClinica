@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistema Clínica SJ{% endblock %}
+
+{% block dashboard_content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+                    </h2>
+                    <p class="text-muted mb-0">
+                        Bienvenido, {{ current_user.nombre or 'Usuario' }} 
+                        <span class="badge bg-primary ms-2">{{ user_role }}</span>
+                    </p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">
+                        <i class="fas fa-clock me-1"></i>
+                        Sesión activa
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cards de estadísticas rápidas -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Panel de Control</h6>
+                            <h4 class="mb-0">Activo</h4>
+                        </div>
+                        <i class="fas fa-desktop fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Sesión</h6>
+                            <h4 class="mb-0">Conectado</h4>
+                        </div>
+                        <i class="fas fa-user-check fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Rol Actual</h6>
+                            <h4 class="mb-0">{{ user_role }}</h4>
+                        </div>
+                        <i class="fas fa-id-badge fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Estado API</h6>
+                            <h4 class="mb-0">Conectada</h4>
+                        </div>
+                        <i class="fas fa-plug fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contenido principal según el rol -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Información del Sistema
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success" role="alert">
+                        <h6 class="alert-heading">¡Sistema funcionando correctamente!</h6>
+                        <p class="mb-0">
+                            Has iniciado sesión exitosamente. Usa el menú lateral para navegar por las diferentes funcionalidades según tu rol.
+                        </p>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Datos de la Sesión:</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Usuario:</strong> {{ current_user.nombre or 'N/A' }} {{ current_user.apellido or '' }}</li>
+                                <li><strong>Email:</strong> {{ current_user.email or 'N/A' }}</li>
+                                <li><strong>Rol:</strong> {{ user_role }}</li>
+                                <li><strong>Sesión iniciada:</strong> {{ session.login_time or 'N/A' }}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Funcionalidades Disponibles:</h6>
+                            <ul class="list-unstyled">
+                                {% for menu in user_menus %}
+                                <li>
+                                    <i class="{{ menu.icon }} me-2"></i>{{ menu.name }}
+                                    {% if menu.submenu %}
+                                        <ul class="ms-3 mt-1">
+                                            {% for sub in menu.submenu %}
+                                            <li class="text-muted">{{ sub.name }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

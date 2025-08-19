@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+
+{% block title %}Citas por Rango de Fechas - Sistema Clínica SJ{% endblock %}
+
+{% block dashboard_content %}
+<div class="container-fluid mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('dashboard') }}" class="text-decoration-none">
+                    <i class="fas fa-home me-1"></i>Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <i class="{{ current_menu.icon }} me-1"></i>{{ current_menu.name }}
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="{{ current_submenu.icon }} me-1"></i>{{ current_submenu.name }}
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-calendar-alt me-2 text-primary"></i>Consulta por Fechas
+                    </h2>
+                    <p class="text-muted mb-0">
+                        {% if user_role == 'Paciente' %}
+                            Consulta tus citas por rango de fechas
+                        {% elif user_role == 'Médico' %}
+                            Consulta tus citas como médico por rango de fechas
+                        {% else %}
+                            Consulta todas las citas por rango de fechas
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-info fs-6">{{ user_role }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de Búsqueda -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calendar-week me-2"></i>Filtros de Fecha
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" id="dateSearchForm">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="fecha_inicio" class="form-label">
+                                    <i class="fas fa-calendar-plus me-2"></i>Fecha Inicio
+                                </label>
+                                <input type="date" 
+                                       class="form-control" 
+                                       id="fecha_inicio" 
+                                       name="fecha_inicio" 
+                                       value="{{ filtros.fecha_inicio }}"
+                                       required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="fecha_fin" class="form-label">
+                                    <i class="fas fa-calendar-minus me-2"></i>Fecha Fin
+                                </label>
+                                <input type="date" 
+                                       class="form-control" 
+                                       id="fecha_fin" 
+                                       name="fecha_fin" 
+                                       value="{{ filtros.fecha_fin }}"
+                                       required>
+                            </div>
+
+                            {% if user_role in ['Administrador', 'Recepcionista'] %}
+                            <!-- Filtros adicionales para admin y recepcionista -->
+                            <div class="col-md-3 mb-3">
+                                <label for="especialidad" class="form-label">
+                                    <i class="fas fa-stethoscope me-2"></i>Especialidad (Opcional)
+                                </label>
+                                <select class="form-select" id="especialidad" name="especialidad">
+                                    <option value="">Todas las especialidades</option>
+                                    {% for esp in especialidades %}
+                                    <option value="{{ esp.id_especialidad }}" 
+                                            {% if filtros.especialidad == esp.id_especialidad|string %}selected{% endif %}>
+                                        {{ esp.nombre_especialidad }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="medico" class="form-label">
+                                    <i class="fas fa-user-md me-2"></i>Médico (Opcional)
+                                </label>
+                                <select class="form-select" id="medico" name="medico">
+                                    <option value="">Todos los médicos</option>
+                                    {% for med in medicos %}
+                                    <option value="{{ med.id_medico }}" 
+                                            {% if filtros.medico == med.id_medico|string %}selected{% endif %}>
+                                        {{ med.nombre_completo }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fas fa-search me-2"></i>Consultar Citas
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary me-2" id="clearDates">
+                                    <i class="fas fa-eraser me-2"></i>Limpiar
+                                </button>
+                                <button type="button" class="btn btn-outline-info me-2" id="thisWeek">
+                                    <i class="fas fa-calendar-week me-2"></i>Esta Semana
+                                </button>
+                                <button type="button" class="btn btn-outline-success" id="thisMonth">
+                                    <i class="fas fa-calendar me-2"></i>Este Mes
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resultados -->
+    {% if citas_data %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <!-- Información del rango -->
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Consulta realizada:</strong> 
+                Desde {{ citas_data.rango_fechas.fecha_inicio }} hasta {{ citas_data.rango_fechas.fecha_fin }}
+                {% if user_role == 'Médico' %}
+                    - Mostrando solo tus citas como médico
+                {% elif user_role == 'Paciente' %}
+                    - Mostrando solo tus citas como paciente
+                {% endif %}
+            </div>
+
+            <!-- Estadísticas -->
+            <div class="row mb-3">
+                <div class="col-md-2 mb-2">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.total_citas or 0 }}</h4>
+                            <small>Total</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_estado.completada or 0 }}</h4>
+                            <small>Completadas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_estado.agendada or 0 }}</h4>
+                            <small>Agendadas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_estado.confirmada or 0 }}</h4>
+                            <small>Confirmadas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_estado.cancelada or 0 }}</h4>
+                            <small>Canceladas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <div class="card bg-secondary text-white">
+                        <div class="card-body text-center">
+                            <h4 class="mb-0">{{ citas_data.estadisticas.por_tipo.virtual or 0 }}</h4>
+                            <small>Virtuales</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Citas -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Citas en el Rango Seleccionado
+                    </h5>
+                    <div>
+                        <span class="badge bg-primary me-2">{{ citas_data.todas_las_citas|length }} citas</span>
+                        <button class="btn btn-outline-primary btn-sm" id="exportBtn">
+                            <i class="fas fa-download me-1"></i>Exportar
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if citas_data.todas_las_citas %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="citasTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th><i class="fas fa-calendar me-1"></i>Fecha</th>
+                                    <th><i class="fas fa-clock me-1"></i>Hora</th>
+                                    {% if user_role != 'Paciente' %}
+                                    <th><i class="fas fa-user me-1"></i>Paciente</th>
+                                    {% endif %}
+                                    {% if user_role not in ['Médico'] %}
+                                    <th><i class="fas fa-user-md me-1"></i>Médico</th>
+                                    {% endif %}
+                                    <th><i class="fas fa-stethoscope me-1"></i>Especialidad</th>
+                                    <th><i class="fas fa-clipboard me-1"></i>Motivo</th>
+                                    <th><i class="fas fa-map-marker me-1"></i>Sucursal</th>
+                                    <th><i class="fas fa-info-circle me-1"></i>Estado</th>
+                                    <th><i class="fas fa-desktop me-1"></i>Tipo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cita in citas_data.todas_las_citas %}
+                                <tr>
+                                    <td>
+                                        <strong class="text-primary">{{ cita.fecha_cita }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">{{ cita.hora_cita }}</span>
+                                    </td>
+                                    {% if user_role != 'Paciente' %}
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                            <div>
+                                                <strong>{{ cita.nombre_paciente }}</strong><br>
+                                                <small class="text-muted">{{ cita.cedula_paciente }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    {% endif %}
+                                    {% if user_role not in ['Médico'] %}
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user-md"></i>
+                                            </div>
+                                            <span>{{ cita.nombre_medico }}</span>
+                                        </div>
+                                    </td>
+                                    {% endif %}
+                                    <td>
+                                        <span class="fw-bold text-primary">{{ cita.nombre_especialidad }}</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ cita.motivo_consulta[:40] + '...' if cita.motivo_consulta and cita.motivo_consulta|length > 40 else (cita.motivo_consulta or 'No especificado') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ cita.nombre_sucursal }}</small>
+                                    </td>
+                                    <td>
+                                        {% set estado_class = {
+                                            'completada': 'bg-success',
+                                            'agendada': 'bg-warning text-dark',
+                                            'confirmada': 'bg-info',
+                                            'cancelada': 'bg-danger',
+                                            'no_asistio': 'bg-secondary',
+                                            'en_curso': 'bg-primary'
+                                        } %}
+                                        <span class="badge {{ estado_class.get(cita.estado_cita, 'bg-light text-dark') }}">
+                                            {{ cita.estado_cita|title|replace('_', ' ') }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if cita.tipo_cita == 'virtual' %}
+                                            <span class="badge bg-primary">
+                                                <i class="fas fa-video me-1"></i>Virtual
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-hospital me-1"></i>Presencial
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">No hay citas en este rango</h5>
+                        <p class="text-muted">No se encontraron citas en el rango de fechas seleccionado.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 d-none" 
+     style="background: rgba(0,0,0,0.5); z-index: 9999;">
+    <div class="d-flex align-items-center justify-content-center h-100">
+        <div class="text-center text-white">
+            <div class="spinner-border mb-3" role="status"></div>
+            <p>Consultando citas...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fechaInicioInput = document.getElementById('fecha_inicio');
+    const fechaFinInput = document.getElementById('fecha_fin');
+    const clearDatesBtn = document.getElementById('clearDates');
+    const thisWeekBtn = document.getElementById('thisWeek');
+    const thisMonthBtn = document.getElementById('thisMonth');
+    const dateSearchForm = document.getElementById('dateSearchForm');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const exportBtn = document.getElementById('exportBtn');
+    
+    // Función para obtener fecha actual en formato YYYY-MM-DD
+    function getCurrentDate() {
+        return new Date().toISOString().split('T')[0];
+    }
+    
+    // Función para obtener fecha con offset de días
+    function getDateWithOffset(days) {
+        const date = new Date();
+        date.setDate(date.getDate() + days);
+        return date.toISOString().split('T')[0];
+    }
+    
+    // Función para obtener primer día del mes
+    function getFirstDayOfMonth() {
+        const date = new Date();
+        return new Date(date.getFullYear(), date.getMonth(), 1).toISOString().split('T')[0];
+    }
+    
+    // Función para obtener último día del mes
+    function getLastDayOfMonth() {
+        const date = new Date();
+        return new Date(date.getFullYear(), date.getMonth() + 1, 0).toISOString().split('T')[0];
+    }
+    
+    // Validar que fecha fin sea mayor que fecha inicio
+    fechaFinInput.addEventListener('change', function() {
+        if (fechaInicioInput.value && fechaFinInput.value) {
+            if (fechaFinInput.value < fechaInicioInput.value) {
+                alert('La fecha fin no puede ser menor que la fecha inicio');
+                fechaFinInput.value = fechaInicioInput.value;
+            }
+        }
+    });
+    
+    fechaInicioInput.addEventListener('change', function() {
+        if (fechaInicioInput.value && fechaFinInput.value) {
+            if (fechaFinInput.value < fechaInicioInput.value) {
+                fechaFinInput.value = fechaInicioInput.value;
+            }
+        }
+    });
+    
+    // Limpiar fechas
+    clearDatesBtn.addEventListener('click', function() {
+        fechaInicioInput.value = '';
+        fechaFinInput.value = '';
+        {% if user_role in ['Administrador', 'Recepcionista'] %}
+        document.getElementById('especialidad').value = '';
+        document.getElementById('medico').value = '';
+        {% endif %}
+    });
+    
+    // Esta semana
+    thisWeekBtn.addEventListener('click', function() {
+        const today = new Date();
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - today.getDay() + 1);
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        
+        fechaInicioInput.value = monday.toISOString().split('T')[0];
+        fechaFinInput.value = sunday.toISOString().split('T')[0];
+    });
+    
+    // Este mes
+    thisMonthBtn.addEventListener('click', function() {
+        fechaInicioInput.value = getFirstDayOfMonth();
+        fechaFinInput.value = getLastDayOfMonth();
+    });
+    
+    // Loading overlay en submit
+    dateSearchForm.addEventListener('submit', function() {
+        if (fechaInicioInput.value && fechaFinInput.value) {
+            loadingOverlay.classList.remove('d-none');
+        }
+    });
+    
+    // Exportar datos (funcionalidad básica)
+    if (exportBtn) {
+        exportBtn.addEventListener('click', function() {
+            // Función simple para exportar la tabla
+            const table = document.getElementById('citasTable');
+            if (table) {
+                let csv = '';
+                const rows = table.querySelectorAll('tr');
+                
+                rows.forEach(row => {
+                    const cols = row.querySelectorAll('td, th');
+                    const rowData = [];
+                    cols.forEach(col => {
+                        rowData.push(col.textContent.trim());
+                    });
+                    csv += rowData.join(',') + '\n';
+                });
+                
+                // Crear y descargar archivo
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `citas_${fechaInicioInput.value}_${fechaFinInput.value}.csv`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+            }
+        });
+    }
+});
+</script>
+
+<style>
+.avatar-sm {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.table-responsive {
+    max-height: 600px;
+}
+
+.card-body .table tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+</style>
+{% endblock %}
