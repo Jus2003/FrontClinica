@@ -586,10 +586,17 @@ def appointments_agenda_view(submenu, parent_menu):
     fecha_fin = request.args.get('fecha_fin')
     
     if fecha_inicio and fecha_fin:
-        # Usar endpoint de fechas (que filtra automáticamente por rol)
-        params = f"?inicio={fecha_inicio}&fin={fecha_fin}"
-        print(f"📞 Llamando API con fechas: /citas/fechas{params}")
-        citas_response = make_api_request(f'/citas/fechas{params}', 'GET', require_auth=True)
+        # USAR EL NUEVO ENDPOINT POST CON JSON
+        filtro_data = {
+            'fecha_inicio': fecha_inicio,
+            'fecha_fin': fecha_fin
+        }
+        
+        print(f"📞 Llamando API con JSON: /citas/fechas")
+        print(f"📝 Datos JSON: {filtro_data}")
+        
+        # Usar POST con JSON en lugar de GET con query params
+        citas_response = make_api_request('/citas/fechas', 'POST', filtro_data, require_auth=True)
         
         if citas_response and citas_response.get('success'):
             api_data = citas_response.get('data', {})
